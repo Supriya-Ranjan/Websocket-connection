@@ -6,10 +6,15 @@ directly from browser to browser.
 Video and audio travel over WebRTC. The server only introduces the two browsers
 to each other, using Socket.IO.
 
+**Live demo:** https://video-call-app-view.onrender.com
+
+The first connection may take up to a minute if the server has been idle.
+
 ## Features
 
 - One-to-one video and audio calls, joined with a room code
 - Mute, camera on/off and leave controls
+- Choose the camera, microphone and speaker during a call, remembered for next time
 - Shows when the other person is muted or has their camera off
 - Falls back to audio only when there is no usable camera
 - Reconnects when someone refreshes or rejoins
@@ -100,8 +105,9 @@ client/src/
   pages/Room.jsx         Call page
   providers/Socket.jsx   Shared Socket.IO connection
   providers/Peer.jsx     Call logic (WebRTC and signalling)
-  components/Icon.jsx    Icons
-  utils/email.js         Email format check
+  hooks/useDevices.js    Lists and switches cameras, microphones and speakers
+  components/            Device settings panel and icons
+  utils/                 Email format check and saved device choices
 server/
   index.js               Signalling server, with a health check at /health
 ```
@@ -118,6 +124,8 @@ server/
 
 ## Known limitations
 
+- The speaker picker only appears in browsers that support choosing one.
+- Someone who joins without a camera has to rejoin to start using one.
 - There is no login. Anyone with the room code can join, and emails are only
   checked for format.
 - Only STUN servers are configured, so calls between some networks will need a

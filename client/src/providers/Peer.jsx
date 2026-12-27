@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useDevices } from "../hooks/useDevices";
+import { getPreferences } from "../utils/devicePreferences";
 import { useSocket } from "./Socket";
 
 const ICE_SERVERS = [
@@ -12,18 +14,37 @@ const ICE_SERVERS = [
 
 const ALL_ON = { micOn: true, cameraOn: true };
 
+// Browsers may ignore "ideal", so ask for the exact saved device when we can see
+// it is there. Before permission is given, ids are hidden and a hint is all we
+// can send.
+const getPreferredDevices = async () => {
+  const saved = getPreferences();
+  const available = await navigator.mediaDevices.enumerateDevices();
+  const prefer = (kind) => {
+    const deviceId = saved[kind];
+    if (!deviceId) return true;
+    const isAvailable = available.some(
+      (device) => device.kind === kind && device.deviceId === deviceId
+    );
+    return { deviceId: isAvailable ? { exact: deviceId } : { ideal: deviceId } };
+  };
+  return { video: prefer("videoinput"), audio: prefer("audioinput") };
+};
+
 const getLocalMedia = async () => {
-  try {
-    return await navigator.mediaDevices.getUserMedia({
-      video: true,
-      audio: true,
-    });
-  } catch (error) {
-    // Permission was refused, or the page isn't on localhost/https
-    if (error.name === "NotAllowedError" || !navigator.mediaDevices) throw error;
-    // No usable camera: still allow an audio-only call
-    return navigator.mediaDevices.getUserMedia({ audio: true });
+  const { video, audio } = await getPreferredDevices();
+  // Saved devices first, then any, then audio only if no camera works
+  const attempts = [{ video, audio }, { video: true, audio: true }, { audio }];
+
+  for (const constraints of attempts) {
+    try {
+      return await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (error) {
+      if (error.name === "NotAllowedError") throw error;
+      console.warn("Could not open devices, trying others", error);
+    }
   }
+  return navigator.mediaDevices.getUserMedia({ audio: true });
 };
 
 /**
@@ -46,6 +67,8 @@ export const usePeer = (roomId, emailId) => {
   const hasCamera = Boolean(localStream?.getVideoTracks().length);
   const cameraOn = hasCamera && cameraWanted;
   const mediaState = useRef(ALL_ON);
+  const peerRef = useRef(null);
+  const devices = useDevices(localStream, peerRef);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   const toggleMic = useCallback(() => setMicOn((on) => !on), []);
@@ -79,6 +102,7 @@ export const usePeer = (roomId, emailId) => {
         peer.close();
       }
       peer = null;
+      peerRef.current = null;
       setRemoteStream(null);
     };
 
@@ -96,6 +120,7 @@ export const usePeer = (roomId, emailId) => {
         if (connection.connectionState === "failed") setStatus("failed");
       };
       peer = connection;
+      peerRef.current = connection;
       setStatus("connecting");
       return connection;
     };
@@ -233,6 +258,7 @@ export const usePeer = (roomId, emailId) => {
     micOn,
     cameraOn,
     hasCamera,
+    devices,
     toggleMic,
     toggleCamera,
     retry,

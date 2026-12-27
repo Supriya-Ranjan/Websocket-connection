@@ -18,7 +18,8 @@
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -32,7 +33,8 @@ button:disabled {
 }
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
   outline: 3px solid #4fc3ab;
   outline-offset: 2px;
 }
@@ -269,6 +271,53 @@ input:focus-visible {
   align-items: center;
   gap: 5px;
   background: var(--danger);
+}
+
+.device-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 4px 16px;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel);
+  border-radius: var(--radius);
+}
+
+.device-field {
+  min-width: 0;
+}
+
+.device-field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.device-field select {
+  width: 100%;
+  padding: 10px;
+  color: white;
+  background: var(--panel-raised);
+  border: 1px solid #6d837c;
+  border-radius: 8px;
+}
+
+.device-error {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  color: #ffb4ab;
+  font-size: 14px;
+}
+
+.device-error:empty {
+  display: none;
+}
+
+.control-button[aria-expanded="true"] {
+  background: var(--accent);
 }
 
 .call-controls {

@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import DeviceSettings from "../components/DeviceSettings";
 import Icon from "../components/Icon";
 import { usePeer } from "../providers/Peer";
 import { isValidEmail } from "../utils/email";
@@ -17,13 +18,31 @@ const STATUS_TEXT = {
 
 const CAN_RETRY = ["failed", "full", "media-error"];
 
-const VideoTile = ({ stream, name, email, micOn, cameraOn, isLocal = false }) => {
+const VideoTile = ({
+  stream,
+  name,
+  email,
+  micOn,
+  cameraOn,
+  speakerId = "",
+  isLocal = false,
+}) => {
   const ref = useRef(null);
   const showVideo = Boolean(stream) && cameraOn;
 
   useEffect(() => {
     if (ref.current) ref.current.srcObject = stream;
   }, [stream]);
+
+  useEffect(() => {
+    const video = ref.current;
+    // sinkId is missing in browsers that can't choose a speaker
+    if (isLocal || !video || !("sinkId" in video) || video.sinkId === speakerId)
+      return;
+    video
+      .setSinkId(speakerId)
+      .catch((error) => console.warn("Could not change speaker", error));
+  }, [isLocal, speakerId]);
 
   return (
     <section className="video-tile" aria-label={name}>
@@ -76,6 +95,7 @@ const RoomPage = () => {
   const emailId = isValidEmail(savedEmail) ? savedEmail : null;
   const navigate = useNavigate();
   const call = usePeer(roomId, emailId);
+  const [showSettings, setShowSettings] = useState(false);
 
   // Opened from a link, so we don't know who this is yet
   if (!emailId) return <Navigate to="/" replace state={{ roomId }} />;
@@ -112,6 +132,7 @@ const RoomPage = () => {
             email={call.remoteEmail}
             micOn={call.remoteMedia.micOn}
             cameraOn={call.remoteMedia.cameraOn}
+            speakerId={call.devices.speakerId}
           />
         ) : (
           <section className="video-tile empty-tile">
@@ -122,6 +143,14 @@ const RoomPage = () => {
           </section>
         )}
       </div>
+
+      {showSettings && call.localStream && (
+        <DeviceSettings
+          id="device-settings"
+          devices={call.devices}
+          hasCamera={call.hasCamera}
+        />
+      )}
 
       <div className="call-controls">
         <ControlButton
@@ -137,6 +166,14 @@ const RoomPage = () => {
           label={call.cameraOn ? "Turn camera off" : "Turn camera on"}
           onClick={call.toggleCamera}
           disabled={!call.hasCamera}
+        />
+        <ControlButton
+          icon="settings"
+          label="Device settings"
+          onClick={() => setShowSettings((shown) => !shown)}
+          disabled={!call.localStream}
+          aria-expanded={showSettings}
+          aria-controls="device-settings"
         />
         <button className="leave-button" onClick={() => navigate("/")}>
           <Icon name="leave" /> Leave

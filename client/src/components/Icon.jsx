@@ -13,6 +13,13 @@ const PATHS = {
       <path d="M15 11l6-4v10l-6-4z" />
     </>
   ),
+  settings: (
+    <>
+      <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+      <circle cx="16" cy="7" r="3" />
+      <circle cx="8" cy="17" r="3" />
+    </>
+  ),
   leave: <path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8M10 12h11M17 8l4 4-4 4" />,
 };
 
